@@ -78,14 +78,17 @@ for(const t of ['3074','5819','6402'])add(3,'work','ext',t,t,`内線[ないせ�
 const NPC={konbini:'n',izakaya:'m',eki:'m',hotel:'n',kaimono:'n',byouin:'m',aisatsu:'n',denwa:'m',mail:'n',kaigi:'m',nouki:'n',houkoku:'m'};
 const nv=n=>n.kind==='life'?'n':'m';
 function lines(A){
-  const L=new Map(),a=(v,ja)=>L.set(key(v,ja),{k:key(v,ja),v,say:read(ja),ja:plain(ja)});
+  // lv 決定錄音放進哪一個語音檔；同一句出現在好幾階時，放在最低的那一階
+  const L=new Map(),a=(v,ja,lv)=>{const k=key(v,ja),o=L.get(k);if(!o)L.set(k,{k,v,lv,say:read(ja),ja:plain(ja)});else if(lv<o.lv)o.lv=lv};
   for(const s of A.scenes){
-    for(const p of s.phrases)a(p.who==='me'?'f':NPC[s.id],p.ja);
-    for(const t of s.talk.turns){a(NPC[s.id],t.ja);a('f',t.ok.ja)}
+    for(const p of s.phrases)a(p.who==='me'?'f':NPC[s.id],p.ja,p.lv);
+    s.talks.forEach((k,i)=>{for(const t of k.turns){a(NPC[s.id],t.ja,i+1);a('f',t.ok.ja,i+1)}});
+    for(const w of s.vocab)a('f',w.ja,w.lv);
+    s.ladder.steps.forEach((x,i)=>a('f',x.ja,i+1));
   }
-  for(const w of A.words){a('f',w.ja);a('f',w.ex.ja)}
-  for(const k of A.keigo){a('f',k.from);a('f',k.ok.ja)}
-  for(const n of N)a(nv(n),n.ja);
+  for(const w of A.words){a('f',w.ja,w.lv);a('f',w.ex.ja,w.lv)}
+  for(const k of A.keigo){a('f',k.from,k.lv);a('f',k.ok.ja,k.lv)}
+  for(const n of N)a(nv(n),n.ja,n.lv);
   return [...L.values()];
 }
 return {plain,read,key,ruby,romaji,num,N,NPC,nv,lines,esc};
