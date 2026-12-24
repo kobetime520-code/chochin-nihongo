@@ -1,6 +1,6 @@
 // 提燈日語：把遊戲存在裝置上，沒有網路也能開。
 // SHELL 的名稱由 tools/build.mjs 依檔案內容產生；內容一變就整組換新，不會新舊檔混用。
-const SHELL='chochin-fc1b26f08a',FONTS='chochin-fonts';
+const SHELL='chochin-738626ceff',FONTS='chochin-fonts';
 const FILES=['./','jp.js','data.js','voice-1.js','voice-2.js','voice-3.js','manifest.webmanifest','icon-180.png','icon-512.png'];
 addEventListener('install',e=>e.waitUntil(caches.open(SHELL).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'no-cache'})))).then(()=>skipWaiting())));
 addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('chochin-')&&x!==SHELL&&x!==FONTS).map(x=>caches.delete(x)))).then(()=>clients.claim())));
