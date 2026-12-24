@@ -1,0 +1,12 @@
+# 只公開遊戲本身；教材原始檔與製作工具留在本機
+*
+!.gitignore
+!.nojekyll
+!index.html
+!jp.js
+!data.js
+!voice.js
+!sw.js
+!manifest.webmanifest
+!icon-180.png
+!icon-512.png
