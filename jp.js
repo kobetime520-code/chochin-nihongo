@@ -34,6 +34,10 @@ const romaji=s=>read(s).split(' ').map(w=>{
   return (PART[m[1]]||(GREET.test(m[1])?word(m[1].slice(0,4))+'wa':word(m[1])))+word(m[2]);
 }).join(' ').replace(/ +/g,' ').replace(/ ([.,?!])/g,'$1').trim().replace(/(^|[.?!] )([a-z])/g,(_,a,b)=>a+b.toUpperCase());
 
+// 單獨一個假名：は、へ 要唸 ha、he（不是助詞），を、ぢ、づ 和 お、じ、ず 同音，片假名和平假名共用錄音
+const syl=k=>word(k),snd=k=>hira(k).replace(/[をぢづ]/g,c=>({を:'お',ぢ:'じ',づ:'ず'})[c]);
+const kata=s=>s.replace(/[ぁ-ゔ]/g,c=>String.fromCharCode(c.charCodeAt()+96));
+
 /* ---------- 數字讀法 ---------- */
 const D=['','いち','に','さん','よん','ご','ろく','なな','はち','きゅう'];
 const HU=['','ひゃく','にひゃく','さんびゃく','よんひゃく','ごひゃく','ろっぴゃく','ななひゃく','はっぴゃく','きゅうひゃく'];
@@ -59,6 +63,7 @@ const cm=n=>String(n).replace(/\B(?=(\d{3})+$)/g,',');
 const yen=n=>`${cm(n)}円[${num(n).replace(/よん$/,'よ')}えん]`;
 const N=[],add=(lv,kind,mask,v,show,ja,zh,tip)=>N.push({lv,kind,mask,v:String(v),show,ja,zh,tip});
 const time=(h,m)=>`${h>12?`午後[ごご] ${h-12}`:h}時[${HR[h>12?h-12:h]}]${m?` ${m}分[${mins(m)}]`:''}`;
+for(let n=0;n<=10;n++)add(0,'life','one',n,String(n),`${n}[${num(n)}] です。`,`${n}。`,({0:'也可以唸「れい」（rei）。',4:'也有「し」（shi）的唸法，單獨說數字時用「よん」最清楚。',7:'也有「しち」（shichi）的唸法，單獨說數字時用「なな」最清楚。',9:'也有「く」（ku）的唸法，例如九點是「くじ」（kuji）。',10:'十以上照「十＋個位」說，十一是「じゅういち」（juuichi）。'})[n]||'報電話、房號、金額時都用這個唸法。');
 for(const n of [110,150,280,324,480,550,640,870])add(1,'life','yen',n,`${cm(n)} 円`,`${yen(n)} です。`,`${cm(n)} 日圓。`,n%10===4?'4 後面接「円」時唸 よえん，不唸 よんえん。':/びゃく|ぴゃく/.test(num(n))?'300 さんびゃく、600 ろっぴゃく、800 はっぴゃく，這三個百位數會變音。':n<200?'「一百」只說 ひゃく，不必加 いち；「円」唸 えん。':'200、400、500 直接接 ひゃく；只有 300、600、800 會變音。');
 for(const h of [4,7,9,10])add(1,'work','time',String(h).padStart(2,'0')+'00',`${h}:00`,`会議[かいぎ] は ${time(h)} から です。`,`會議 ${h} 點開始。`,'4 時 よじ、7 時 しちじ、9 時 くじ，這三個最容易聽錯。');
 for(const n of [1,2,4])add(1,'life','n人',n,`${n} 人`,`${n}人[${CNT.人[n-1]}] です。`,`${n} 位。`,'一個人 ひとり、兩個人 ふたり 是特別的唸法，三人以上才用 にん。');
@@ -77,6 +82,16 @@ for(const t of ['3074','5819','6402'])add(3,'work','ext',t,t,`内線[ないせ�
 /* ---------- 錄音清單 ---------- */
 const NPC={konbini:'n',izakaya:'m',eki:'m',hotel:'n',kaimono:'n',byouin:'m',aisatsu:'n',denwa:'m',mail:'n',kaigi:'m',nouki:'n',houkoku:'m'};
 const nv=n=>n.kind==='life'?'n':'m';
+// 入門要單獨唸出來的音：五十音表上每一個不同的音，加上外來語專用的幾個
+const sounds=K=>[...new Set([...K.chart.base,...K.chart.daku].flatMap(r=>[...r]).filter(k=>k!=='　').concat(K.chart.yoon.flatMap(r=>[...r].flatMap(c=>['ゃ','ゅ','ょ'].map(y=>c+y))),K.lessons.filter(l=>l.kind==='text').flatMap(l=>l.sets.flatMap(x=>x[1].split(' ')))).map(snd))];
+function lines0(A){ // 入門的句子自成一檔，和其他階重複的句子兩邊各存一份，才不必等別的檔案
+  const L=new Map(),a=(v,ja,more)=>{const k=key(v,ja);if(!L.has(k))L.set(k,{k,v,lv:0,say:read(ja),ja:plain(ja),...more})},K=A.kana;
+  for(const k of sounds(K))a('f',k,{syl:1});
+  for(const u of K.lessons){for(const w of [...u.words,...u.pairs||[]])a('f',w.ja);for(const x of u.lines||[])a(x.who==='me'?'f':'n',x.ja)}
+  for(const x of K.phrases)a('f',x.ja);
+  for(const n of N)if(!n.lv)a(nv(n),n.ja);
+  return [...L.values()];
+}
 function lines(A){
   // lv 決定錄音放進哪一個語音檔；同一句出現在好幾階時，放在最低的那一階
   const L=new Map(),a=(v,ja,lv)=>{const k=key(v,ja),o=L.get(k);if(!o)L.set(k,{k,v,lv,say:read(ja),ja:plain(ja)});else if(lv<o.lv)o.lv=lv};
@@ -88,9 +103,9 @@ function lines(A){
   }
   for(const w of A.words){a('f',w.ja,w.lv);a('f',w.ex.ja,w.lv)}
   for(const k of A.keigo){a('f',k.from,k.lv);a('f',k.ok.ja,k.lv)}
-  for(const n of N)a(nv(n),n.ja,n.lv);
-  return [...L.values()];
+  for(const n of N)if(n.lv)a(nv(n),n.ja,n.lv);
+  return [...lines0(A),...L.values()];
 }
-return {plain,read,key,ruby,romaji,num,N,NPC,nv,lines,esc};
+return {plain,read,key,ruby,romaji,num,N,NPC,nv,lines,esc,syl,snd,kata,hira};
 })();
 if(typeof module!=='undefined')module.exports=JP;
